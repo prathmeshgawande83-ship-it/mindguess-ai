@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MindGuess AI — Can You Read My Mind?</title>
+<meta name="description" content="MindGuess AI — a premium neural number-guessing game. Beat the machine, climb the leaderboard, unlock achievements." />
+
+<!-- Fonts: Orbitron (display), Rajdhani (UI/body), JetBrains Mono (data/HUD numerals) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<!-- Chart.js for the Statistics page -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js" defer></script>
+
+<link rel="stylesheet" href="style.css" />
+</head>
+<body data-theme="dark" data-accent="purple">
+
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<!-- Ambient canvas layers (decorative, aria-hidden) -->
+<canvas id="bg-particles" aria-hidden="true"></canvas>
+<canvas id="fx-confetti" aria-hidden="true"></canvas>
+
+<!-- Live region for game status announcements (screen readers) -->
+<div id="live-region" class="sr-only" role="status" aria-live="polite"></div>
+
+<!-- ============ SPLASH SCREEN ============ -->
+<section id="screen-splash" class="screen splash-screen" aria-label="Loading MindGuess AI">
+  <div class="splash-inner">
+    <div class="splash-logo-wrap">
+      <svg class="splash-logo" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="splash-logo-ring" cx="60" cy="60" r="52"></circle>
+        <path class="splash-logo-node-line" d="M60 14 L60 34 M60 86 L60 106 M14 60 L34 60 M86 60 L106 60"></path>
+        <circle class="splash-logo-core" cx="60" cy="60" r="18"></circle>
+        <circle class="splash-logo-dot" cx="60" cy="14" r="4"></circle>
+        <circle class="splash-logo-dot" cx="60" cy="106" r="4"></circle>
+        <circle class="splash-logo-dot" cx="14" cy="60" r="4"></circle>
+        <circle class="splash-logo-dot" cx="106" cy="60" r="4"></circle>
+      </svg>
+    </div>
+    <h1 class="splash-title">MIND<span>GUESS</span> AI</h1>
+    <p class="splash-tagline">"Can You Read My Mind?"</p>
+    <div class="splash-loadbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Loading">
+      <div id="splash-loadbar-fill" class="splash-loadbar-fill"></div>
+    </div>
+    <p class="splash-status" id="splash-status">Calibrating neural core…</p>
+  </div>
+</section>
+
+<!-- ============ MAIN APP SHELL ============ -->
+<div id="app-shell" class="app-shell" hidden>
+
+  <header class="app-header">
+    <button class="brand-btn" data-nav="home" aria-label="Go to home screen">
+      <svg viewBox="0 0 24 24" class="brand-icon" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v6M12 15v6M3 12h6M15 12h6"></path></svg>
+      <span class="brand-text">MindGuess<em>AI</em></span>
+    </button>
+    <nav class="header-nav" aria-label="Primary">
+      <button class="header-nav-btn" data-nav="home">Home</button>
+      <button class="header-nav-btn" data-nav="leaderboard">Leaderboard</button>
+      <button class="header-nav-btn" data-nav="statistics">Statistics</button>
+      <button class="header-nav-btn" data-nav="achievements">Achievements</button>
+      <button class="header-nav-btn" data-nav="settings">Settings</button>
+    </nav>
+    <button id="sound-toggle-quick" class="icon-btn" aria-pressed="true" aria-label="Toggle sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 5V4L8 9H4z"></path></svg>
+    </button>
+  </header>
+
+  <main id="main-content" class="app-main">
+
+    <!-- ============ HOME SCREEN ============ -->
+    <section id="screen-home" class="screen screen-home" data-screen>
+      <div class="home-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Neural Number Engine // Online</p>
+          <h1 class="hero-title">Can You Read<br /><span class="glow-text">My Mind?</span></h1>
+          <p class="hero-sub">I've locked a number inside a neural core. Guess it in as few attempts as possible — I'll tell you if you're hot or cold. Four difficulty cores. One leaderboard. Prove your instincts.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" data-nav="difficulty">
+              <span class="btn-emoji" aria-hidden="true">▶</span> Play Game
+            </button>
+            <button class="btn btn-ghost btn-lg" data-nav="about">
+              <span class="btn-emoji" aria-hidden="true">❓</span> How It Works
+            </button>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <svg class="brain-scan" viewBox="0 0 400 400">
+            <defs>
+              <radialGradient id="brainGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="var(--electric-cyan)" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="var(--electric-cyan)" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="200" cy="200" r="170" fill="url(#brainGlow)"></circle>
+            <g class="brain-rings">
+              <circle cx="200" cy="200" r="150" class="brain-ring ring-a"></circle>
+              <circle cx="200" cy="200" r="120" class="brain-ring ring-b"></circle>
+              <circle cx="200" cy="200" r="90" class="brain-ring ring-c"></circle>
+            </g>
+            <g class="brain-circuit" fill="none" stroke-linecap="round">
+              <path d="M120 200 C 140 120, 260 120, 280 200 C 300 270, 220 320, 200 260 C 185 220, 150 250, 130 210"></path>
+              <path d="M150 160 L 180 190 L 160 220 L 210 230 L 230 180 L 260 210"></path>
+              <path d="M200 130 L 200 170 M200 230 L 200 270 M150 200 L 180 200 M220 200 L 250 200"></path>
+            </g>
+            <g class="brain-nodes">
+              <circle cx="150" cy="160" r="5"></circle>
+              <circle cx="180" cy="190" r="4"></circle>
+              <circle cx="160" cy="220" r="5"></circle>
+              <circle cx="210" cy="230" r="4"></circle>
+              <circle cx="230" cy="180" r="5"></circle>
+              <circle cx="260" cy="210" r="4"></circle>
+              <circle cx="200" cy="130" r="4"></circle>
+              <circle cx="200" cy="270" r="4"></circle>
+            </g>
+            <line class="brain-scanline" x1="60" y1="70" x2="340" y2="70"></line>
+          </svg>
+        </div>
+      </div>
+
+      <div class="home-menu" role="navigation" aria-label="Game sections">
+        <button class="menu-card" data-nav="difficulty">
+          <span class="menu-icon" aria-hidden="true">▶</span>
+          <span class="menu-label">Play Game</span>
+          <span class="menu-desc">Pick a difficulty core and start guessing</span>
+        </button>
+        <button class="menu-card" data-nav="leaderboard">
+          <span class="menu-icon" aria-hidden="true">🏆</span>
+          <span class="menu-label">Leaderboard</span>
+          <span class="menu-desc">Top 20 minds, ranked by score</span>
+        </button>
+        <button class="menu-card" data-nav="statistics">
+          <span class="menu-icon" aria-hidden="true">📊</span>
+          <span class="menu-label">Statistics</span>
+          <span class="menu-desc">Your performance, charted</span>
+        </button>
+        <button class="menu-card" data-nav="achievements">
+          <span class="menu-icon" aria-hidden="true">🎖</span>
+          <span class="menu-label">Achievements</span>
+          <span class="menu-desc">Badges earned by sharp guessing</span>
+        </button>
+        <button class="menu-card" data-nav="settings">
+          <span class="menu-icon" aria-hidden="true">⚙</span>
+          <span class="menu-label">Settings</span>
+          <span class="menu-desc">Theme, sound, accent color</span>
+        </button>
+        <button class="menu-card" data-nav="about">
+          <span class="menu-icon" aria-hidden="true">❓</span>
+          <span class="menu-label">About</span>
+          <span class="menu-desc">Rules, scoring, and credits</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ DIFFICULTY SELECT SCREEN ============ -->
+    <section id="screen-difficulty" class="screen screen-difficulty" data-screen hidden>
+      <div class="screen-heading">
+        <h2>Choose Your Core</h2>
+        <p>Each core widens the range the neural engine can hide a number in.</p>
+      </div>
+      <div class="difficulty-grid">
+        <button class="diff-card" data-difficulty="easy">
+          <span class="diff-tag diff-tag-easy">Easy</span>
+          <span class="diff-range">1 – 50</span>
+          <span class="diff-desc">Warm-up core. Great for learning the hot/cold system.</span>
+          <span class="diff-multiplier">×1.0 score</span>
+        </button>
+        <button class="diff-card" data-difficulty="medium">
+          <span class="diff-tag diff-tag-medium">Medium</span>
+          <span class="diff-range">1 – 100</span>
+          <span class="diff-desc">The classic core. Balanced range, balanced risk.</span>
+          <span class="diff-multiplier">×1.5 score</span>
+        </button>
+        <button class="diff-card" data-difficulty="hard">
+          <span class="diff-tag diff-tag-hard">Hard</span>
+          <span class="diff-range">1 – 500</span>
+          <span class="diff-desc">Wide core. You'll need real strategy, not luck.</span>
+          <span class="diff-multiplier">×2.0 score</span>
+        </button>
+        <button class="diff-card" data-difficulty="impossible">
+          <span class="diff-tag diff-tag-impossible">Impossible</span>
+          <span class="diff-range">1 – 1000</span>
+          <span class="diff-desc">The deepest core. Reserved for legends.</span>
+          <span class="diff-multiplier">×3.0 score</span>
+        </button>
+      </div>
+      <button class="btn btn-ghost" data-nav="home">← Back to Home</button>
+    </section>
+
+    <!-- ============ GAME SCREEN ============ -->
+    <section id="screen-game" class="screen screen-game" data-screen hidden>
+
+      <div class="game-topbar">
+        <div class="game-stat-chip">
+          <span class="chip-label">Core</span>
+          <span id="game-difficulty-label" class="chip-value">—</span>
+        </div>
+        <div class="game-stat-chip">
+          <span class="chip-label">Attempts</span>
+          <span id="game-attempts" class="chip-value mono">0</span>
+        </div>
+        <div class="game-stat-chip">
+          <span class="chip-label">Time</span>
+          <span id="game-timer" class="chip-value mono">00:00</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="quit-game-btn">Quit</button>
+      </div>
+
+      <div class="game-thinking" id="game-thinking">
+        <div class="thinking-pulse" aria-hidden="true"></div>
+        <p>Computer is thinking<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
+      </div>
+
+      <div class="game-board" id="game-board" hidden>
+
+        <div class="proximity-wrap">
+          <svg class="proximity-ring" id="proximity-ring" viewBox="0 0 220 220" aria-hidden="true">
+            <circle class="ring-track" cx="110" cy="110" r="96"></circle>
+            <circle class="ring-ticks" cx="110" cy="110" r="96"></circle>
+            <circle class="ring-progress" id="ring-progress" cx="110" cy="110" r="96"></circle>
+          </svg>
+          <div class="proximity-center">
+            <span class="proximity-status" id="proximity-status">Awaiting Input</span>
+            <span class="proximity-emoji" id="proximity-emoji" aria-hidden="true">🧊</span>
+          </div>
+        </div>
+
+        <div class="game-controls">
+          <div class="hint-card" id="hint-card">
+            <span class="hint-label">Neural Hint</span>
+            <p class="hint-text" id="hint-text">I'm holding a number in my mind. Enter a guess to begin the scan.</p>
+          </div>
+
+          <form id="guess-form" class="guess-form" autocomplete="off">
+            <label for="guess-input" class="guess-label">Your guess (<span id="range-label">1–100</span>)</label>
+            <div class="guess-input-row">
+              <input type="number" id="guess-input" class="guess-input" inputmode="numeric" required />
+              <button type="submit" class="btn btn-primary" id="guess-submit-btn">Guess</button>
+            </div>
+          </form>
+
+          <div class="prev-guesses-wrap">
+            <span class="prev-guesses-label">Previous Guesses</span>
+            <ul id="prev-guesses-list" class="prev-guesses-list" aria-live="polite"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ WIN MODAL ============ -->
+    <div id="win-modal" class="modal-overlay" hidden>
+      <div class="modal-card win-modal-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
+        <div class="win-confetti-burst" aria-hidden="true">🎉</div>
+        <h2 id="win-title">Mind Successfully Read!</h2>
+        <p class="win-sub">The number was <strong id="win-number" class="mono"></strong></p>
+        <div class="win-stats-grid">
+          <div class="win-stat"><span class="win-stat-label">Attempts</span><span id="win-attempts" class="win-stat-value mono">0</span></div>
+          <div class="win-stat"><span class="win-stat-label">Time</span><span id="win-time" class="win-stat-value mono">00:00</span></div>
+          <div class="win-stat"><span class="win-stat-label">Score</span><span id="win-score" class="win-stat-value mono">0</span></div>
+        </div>
+        <div id="win-achievement-banner" class="win-achievement-banner" hidden>
+          <span class="win-ach-icon">🎖</span>
+          <span id="win-achievement-text"></span>
+        </div>
+        <div class="win-name-row">
+          <label for="win-player-name">Name for the leaderboard</label>
+          <input type="text" id="win-player-name" maxlength="16" placeholder="Player" />
+        </div>
+        <div class="win-actions">
+          <button class="btn btn-primary" id="win-play-again-btn">Play Again</button>
+          <button class="btn btn-ghost" id="win-leaderboard-btn">View Leaderboard</button>
+          <button class="btn btn-ghost" id="win-home-btn">Home</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ACHIEVEMENT TOAST ============ -->
+    <div id="achievement-toast" class="achievement-toast" hidden role="status">
+      <span class="toast-icon">🎖</span>
+      <div class="toast-copy">
+        <span class="toast-title">Achievement Unlocked</span>
+        <span class="toast-name" id="toast-ach-name"></span>
+      </div>
+    </div>
+
+    <!-- ============ STATISTICS SCREEN ============ -->
+    <section id="screen-statistics" class="screen screen-statistics" data-screen hidden>
+      <div class="screen-heading">
+        <h2>📊 Statistics</h2>
+        <p>Every guess you've made, distilled into numbers.</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><span class="stat-value mono" id="stat-games-played">0</span><span class="stat-label">Games Played</span></div>
+        <div class="stat-card"><span class="stat-value mono" id="stat-games-won">0</span><span class="stat-label">Games Won</span></div>
+        <div class="stat-card"><span class="stat-value mono" id="stat-win-pct">0%</span><span class="stat-label">Win Percentage</span></div>
+        <div class="stat-card"><span class="stat-value mono" id="stat-avg-attempts">0</span><span class="stat-label">Average Attempts</span></div>
+        <div class="stat-card"><span class="stat-value mono" id="stat-fastest-win">—</span><span class="stat-label">Fastest Win</span></div>
+        <div class="stat-card"><span class="stat-value mono" id="stat-highest-score">0</span><span class="stat-label">Highest Score</span></div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>Games by Core</h3>
+          <canvas id="chart-by-difficulty"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Win / Loss Ratio</h3>
+          <canvas id="chart-win-loss"></canvas>
+        </div>
+      </div>
+      <button class="btn btn-ghost" data-nav="home">← Back to Home</button>
+    </section>
+
+    <!-- ============ ACHIEVEMENTS SCREEN ============ -->
+    <section id="screen-achievements" class="screen screen-achievements" data-screen hidden>
+      <div class="screen-heading">
+        <h2>🎖 Achievements</h2>
+        <p>Badges unlocked through sharp, fast, and lucky guessing.</p>
+      </div>
+      <div class="achievements-grid" id="achievements-grid"><!-- populated by script.js --></div>
+      <button class="btn btn-ghost" data-nav="home">← Back to Home</button>
+    </section>
+
+    <!-- ============ SETTINGS SCREEN ============ -->
+    <section id="screen-settings" class="screen screen-settings" data-screen hidden>
+      <div class="screen-heading">
+        <h2>⚙ Settings</h2>
+        <p>Tune the interface to how your mind works best.</p>
+      </div>
+
+      <div class="settings-list">
+        <div class="settings-row">
+          <div class="settings-row-copy"><span class="settings-row-title">Theme</span><span class="settings-row-desc">Dark is easiest on the eyes for neon interfaces.</span></div>
+          <div class="segmented" role="group" aria-label="Theme">
+            <button class="segmented-btn" data-theme-choice="dark">Dark</button>
+            <button class="segmented-btn" data-theme-choice="light">Light</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-copy"><span class="settings-row-title">Accent Color</span><span class="settings-row-desc">Changes the primary glow color across the app.</span></div>
+          <div class="accent-swatches" role="group" aria-label="Accent color">
+            <button class="accent-swatch" data-accent-choice="purple" style="--swatch:#A855F7" aria-label="Neon purple"></button>
+            <button class="accent-swatch" data-accent-choice="cyan" style="--swatch:#22D3EE" aria-label="Electric cyan"></button>
+            <button class="accent-swatch" data-accent-choice="magenta" style="--swatch:#F43F5E" aria-label="Magenta"></button>
+            <button class="accent-swatch" data-accent-choice="mint" style="--swatch:#34D399" aria-label="Mint"></button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-copy"><span class="settings-row-title">Sound Effects</span><span class="settings-row-desc">Clicks, wrong/correct tones, victory chime.</span></div>
+          <button class="toggle-switch" id="toggle-sound" role="switch" aria-checked="true"><span class="toggle-knob"></span></button>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-copy"><span class="settings-row-title">Background Music</span><span class="settings-row-desc">A soft ambient synth pad while you play.</span></div>
+          <button class="toggle-switch" id="toggle-music" role="switch" aria-checked="false"><span class="toggle-knob"></span></button>
+        </div>
+
+        <div class="settings-row settings-row-danger">
+          <div class="settings-row-copy"><span class="settings-row-title">Reset Statistics</span><span class="settings-row-desc">Clears games played, scores, and leaderboard history.</span></div>
+          <button class="btn btn-danger btn-sm" id="reset-stats-btn">Reset Stats</button>
+        </div>
+
+        <div class="settings-row settings-row-danger">
+          <div class="settings-row-copy"><span class="settings-row-title">Reset Achievements</span><span class="settings-row-desc">Locks every badge again. Your stats stay intact.</span></div>
+          <button class="btn btn-danger btn-sm" id="reset-achievements-btn">Reset Achievements</button>
+        </div>
+      </div>
+      <button class="btn btn-ghost" data-nav="home">← Back to Home</button>
+    </section>
+
+    <!-- ============ LEADERBOARD SCREEN ============ -->
+    <section id="screen-leaderboard" class="screen screen-leaderboard" data-screen hidden>
+      <div class="screen-heading">
+        <h2>🏆 Leaderboard</h2>
+        <p>The top 20 minds the engine has ever faced.</p>
+      </div>
+      <div class="leaderboard-table-wrap">
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th>Rank</th><th>Player</th><th>Core</th><th>Attempts</th><th>Time</th><th>Score</th><th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body">
+            <!-- populated by script.js -->
+          </tbody>
+        </table>
+        <p id="leaderboard-empty" class="leaderboard-empty" hidden>No scores yet — be the first mind on the board.</p>
+      </div>
+      <button class="btn btn-ghost" data-nav="home">← Back to Home</button>
+    </section>
+
+    <!-- ============ ABOUT SCREEN ============ -->
+    <section id="screen-about" class="screen screen-about" data-screen hidden>
+      <div class="screen-heading">
+        <h2>❓ About MindGuess AI</h2>
+        <p>The rules of the game, and how the machine scores you.</p>
+      </div>
+      <div class="about-content">
+        <div class="about-card">
+          <h3>How to Play</h3>
+          <p>Pick a difficulty core. The engine secretly picks a whole number inside that range. Enter guesses — after each one, the proximity ring and hint card tell you whether to go higher or lower, and how "hot" you are. Find the number in as few attempts as possible.</p>
+        </div>
+        <div class="about-card">
+          <h3>Scoring</h3>
+          <p>Score starts from a base tied to your core's difficulty, then loses points for every attempt taken and every second spent. Harder cores carry a bonus multiplier, so a fast win on Impossible outscores a slow win on Easy.</p>
+        </div>
+        <div class="about-card">
+          <h3>Hot / Cold System</h3>
+          <p>The closer your guess is to the secret number, the warmer the ring glows and the more urgent the hint. Watch the color shift from cold cyan to blazing magenta as you close in.</p>
+        </div>
+        <div class="about-card">
+          <h3>Credits</h3>
+          <p>Designed and built as a premium browser game — no frameworks, no external game engine, just HTML, CSS, and JavaScript.</p>
+        </div>
+      </div>
+      <button class="btn btn-ghost" data-nav="home">← Back to Home</button>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <p>MindGuess AI — a neural guessing engine. All data stays on your device.</p>
+  </footer>
+</div>
+
+<script src="script.js" defer></script>
+</body>
+</html>
